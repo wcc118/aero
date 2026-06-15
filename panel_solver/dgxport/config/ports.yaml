@@ -1,0 +1,67 @@
+# DGXport Port Registry Configuration
+# This file defines port ranges and default assignments for services in the Aero project
+
+# Port ranges for different component categories
+# Format: category: {start: <port>, end: <port>}
+port_ranges:
+  dgxport_system:       # DGXport system ports (9000-9099)
+    start: 9000
+    end: 9099
+
+  aero_gui:             # Aero GUI service (9100-9199)
+    start: 9100
+    end: 9199
+
+  validation_server:   # Validation server (9200-9299)
+    start: 9200
+    end: 9299
+
+  documentation_server: # Documentation server (9300-9399)
+    start: 9300
+    end: 9399
+
+# Default port assignments for services
+# These are the default ports that services will use unless overridden
+default_ports:
+  # DGXport system services
+  dgxport_registry: 9000      # Port registry service
+  dgxport_api: 9001           # DGXport API server
+  dgxport_scheduler: 9002     # Port scheduling service
+
+  # Aero GUI services
+  gui_frontend: 9100          # Frontend web server
+  gui_backend: 9101           # Backend API server
+  gui_websocket: 9102         # WebSocket server for real-time updates
+
+  # Validation server
+  validation_main: 9200       # Main validation API
+  validation_worker: 9201     # Validation worker service
+  validation_cache: 9202      # Validation cache service
+
+  # Documentation server
+  docs_main: 9300             # Main documentation site
+  docs_search: 9301           # Documentation search service
+  docs_api: 9302              # Documentation API
+
+# Reserved ports (ports that should never be allocated)
+reserved_ports:
+  - 8080
+  - 8443
+  - 9093
+  - 9094
+  - 9095
+
+# Port allocation settings
+allocation:
+  auto_assign: true           # Automatically assign ports from range
+  check_conflicts: true       # Check if port is already in use before allocation
+  conflict_retry: true        # Retry allocation if conflict detected
+  max_retry_attempts: 5       # Maximum retry attempts for allocation
+  log_conflicts: true         # Log port conflicts for debugging
+
+# File-based persistence settings
+persistence:
+  enabled: true               # Enable file-based persistence
+  registry_file: /home/connellwc83/opencode/port/registry.yaml  # Path to registry file
+  backup_enabled: true        # Create backups before write operations
+  backup_dir: /home/connellwc83/opencode/port/backups           # Backup directory

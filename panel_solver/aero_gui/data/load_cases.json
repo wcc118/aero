@@ -1,0 +1,24 @@
+{
+  "LC001": {
+    "id": "LC001",
+    "name": "Default Test Case",
+    "description": "Aerodynamic analysis at zero angle of attack",
+    "angle_of_attack": 0.0,
+    "sideslip_angle": 0.0,
+    "velocity_magnitude": 10.0,
+    "altitude": 0.0,
+    "span": 72.0,
+    "root_chord": 12.0,
+    "tip_chord": 6.0,
+    "sweep": 15.0,
+    "dihedral": 5.0,
+    "twist": 0.0,
+    "airfoil": "0012",
+    "num_spanwise": 10,
+    "num_chordwise": 5,
+    "density": 1.225,
+    "viscosity": 1.5e-05,
+    "created_at": "2026-06-15T01:50:30.929365",
+    "updated_at": "2026-06-15T05:52:00.000000"
+  }
+}

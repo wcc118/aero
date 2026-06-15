@@ -1,0 +1,73 @@
+allocated_ports:
+  '9100':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T13:18:40.603235'
+  '9101':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T13:16:04.630449'
+  '9102':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T14:41:38.879702'
+  '9103':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T14:42:24.691955'
+  '9104':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T14:42:53.994775'
+  '9105':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T14:45:45.857925'
+  '9106':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T14:51:34.345533'
+  '9107':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T16:43:05.363470'
+  '9108':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T17:04:43.066413'
+  '9109':
+    component: aero_gui
+    service: aero_gui
+    timestamp: '2026-06-15T17:17:05.569051'
+port_ranges:
+  aero_gui:
+    end: 9199
+    name: aero_gui
+    start: 9100
+    used:
+    - 9100
+    - 9101
+    - 9102
+    - 9103
+    - 9104
+    - 9105
+    - 9106
+    - 9107
+    - 9108
+    - 9109
+  dgxport_system:
+    end: 9099
+    name: dgxport_system
+    start: 9000
+    used: []
+  documentation_server:
+    end: 9399
+    name: documentation_server
+    start: 9300
+    used: []
+  validation_server:
+    end: 9299
+    name: validation_server
+    start: 9200
+    used: []
+registry_file: /home/connellwc83/projects/aero/panel_solver/dgxport/ports.yaml

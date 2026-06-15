@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aero GUI - Panel Solver</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        #three-container {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 60%;
+            height: 100vh;
+            background-color: #1a1a2e;
+            z-index: 1;
+        }
+        
+        #sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background-color: #fff;
+            overflow-y: auto;
+            z-index: 2;
+            border-right: 1px solid #ddd;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+        
+        .control-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .control-section h3 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 5px;
+        }
+        
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .loading-spinner {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar Controls -->
+    <div id="sidebar">
+        <div class="p-3">
+            <h2 class="mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/>
+                </svg>
+                Aero GUI
+            </h2>
+            
+            <!-- Load Case Controls -->
+            <div class="control-section">
+                <h3>Load Case</h3>
+                
+                <div class="mb-3">
+                    <label for="loadCaseSelect" class="form-label">Select Load Case</label>
+                    <select class="form-select" id="loadCaseSelect">
+                        <option value="" disabled selected>-- Select or Create --</option>
+                    </select>
+                </div>
+                
+                <div id="loadCaseForm" style="display: none;">
+                    <div class="mb-3">
+                        <label for="caseName" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="caseName" placeholder="e.g., Cruise Condition">
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label for="angleOfAttack" class="form-label">Angle of Attack (°)</label>
+                            <input type="number" class="form-control" id="angleOfAttack" value="0" min="-90" max="90">
+                        </div>
+                        <div class="col">
+                            <label for="sideslipAngle" class="form-label">Sideslip Angle (°)</label>
+                            <input type="number" class="form-control" id="sideslipAngle" value="0" min="-90" max="90">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="velocityMagnitude" class="form-label">Velocity (m/s)</label>
+                        <input type="number" class="form-control" id="velocityMagnitude" value="10" min="1">
+                    </div>
+                    
+                    <button class="btn btn-primary w-100" id="createLoadCaseBtn">Create Load Case</button>
+                </div>
+            </div>
+            
+            <!-- Wing Geometry -->
+            <div class="control-section">
+                <h3>Wing Geometry</h3>
+                
+                <div class="mb-3">
+                    <label for="wingSpan" class="form-label">Span (in)</label>
+                    <input type="number" class="form-control" id="wingSpan" value="72" min="1">
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col">
+                        <label for="rootChord" class="form-label">Root Chord (in)</label>
+                        <input type="number" class="form-control" id="rootChord" value="12" min="1">
+                    </div>
+                    <div class="col">
+                        <label for="tipChord" class="form-label">Tip Chord (in)</label>
+                        <input type="number" class="form-control" id="tipChord" value="6" min="1">
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col">
+                        <label for="sweepAngle" class="form-label">Sweep (°)</label>
+                        <input type="number" class="form-control" id="sweepAngle" value="15" min="-90" max="90">
+                    </div>
+                    <div class="col">
+                        <label for="dihedralAngle" class="form-label">Dihedral (°)</label>
+                        <input type="number" class="form-control" id="dihedralAngle" value="5" min="-90" max="90">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="twistAngle" class="form-label">Twist (°)</label>
+                    <input type="number" class="form-control" id="twistAngle" value="-5" min="-90" max="90">
+                </div>
+                
+                <button class="btn btn-outline-primary w-100" id="updateWingBtn">Update Wing</button>
+            </div>
+            
+            <!-- Analysis Controls -->
+            <div class="control-section">
+                <h3>Analysis</h3>
+                
+                <div class="mb-3">
+                    <label for="solverConfig" class="form-label">Solver Configuration</label>
+                    <select class="form-select" id="solverConfig">
+                        <option value="default">default</option>
+                        <option value="high_fidelity">high_fidelity</option>
+                        <option value="quick_preview">quick_preview</option>
+                    </select>
+                </div>
+                
+                <div id="analysisResults" style="display: none;">
+                    <div class="mb-3">
+                        <h5>Performance Coefficients</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <tr>
+                                    <td>Lift Coefficient (CL)</td>
+                                    <td id="resultsCL">0.000</td>
+                                </tr>
+                                <tr>
+                                    <td>Drag Coefficient (CD)</td>
+                                    <td id="resultsCD">0.000</td>
+                                </tr>
+                                <tr>
+                                    <td>Moment Coefficient (CM)</td>
+                                    <td id="resultsCM">0.000</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h5>Forces</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <tr>
+                                    <td>Lift (N)</td>
+                                    <td id="resultsLift">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Drag (N)</td>
+                                    <td id="resultsDrag">0.00</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="btn btn-success w-100" id="analyzeBtn">Run Analysis</button>
+            </div>
+            
+            <!-- View Controls -->
+            <div class="control-section">
+                <h3>View</h3>
+                <div class="btn-group-vertical w-100">
+                    <button class="btn btn-outline-secondary" id="resetViewBtn">Reset View</button>
+                    <button class="btn btn-outline-secondary" id="wireframeBtn">Toggle Wireframe</button>
+                    <button class="btn btn-outline-secondary" id="hideAxesBtn">Toggle Axes</button>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <small class="text-muted">
+                    Aero GUI v0.1.0 | Panel Solver | <a href="#" id="healthCheck" class="text-decoration-none">Health Check</a>
+                </small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Three.js Canvas Container -->
+    <div id="three-container">
+        <div id="loading" class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    
+    <!-- ES module loader that waits for imports before running code -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        console.log('[GUI] ES module starting...');
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { DirectionalLight } from 'three/addons/lights/DirectionalLight.js';
+        console.log('[GUI] ES module imports complete');
+        
+        // Export to window for use by inline script
+        window.OrbitControls = OrbitControls;
+        window.DirectionalLight = DirectionalLight;
+        
+        // Flag to signal that modules are loaded
+        window.threeModulesLoaded = true;
+        console.log('[GUI] ES module loaded, threeModulesLoaded = true');
+    </script>
+    
+    <script>
+        // Global Variables
+        let scene, camera, renderer, controls;
+        let wingGroup, panelsGroup, vorticesGroup, axesGroup;
+        let wings = [];
+        let panels = [];
+        
+        // Three.js Initialization
+        function initThree() {
+            const container = document.getElementById('three-container');
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+            scene.fog = new THREE.Fog(0x1a1a2e, 50, 500);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(
+                60,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(50, 50, 100);
+            camera.lookAt(0, 0, 0);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+            
+            // Controls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 1.5);
+            scene.add(ambientLight);
+            
+            const directionalLight = new DirectionalLight(0xffffff, 2);
+            directionalLight.position.set(100, 100, 100);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            const directionalLight2 = new DirectionalLight(0xffffff, 1);
+            directionalLight2.position.set(-100, 50, -50);
+            scene.add(directionalLight2);
+            
+            // Groups
+            wingGroup = new THREE.Group();
+            scene.add(wingGroup);
+            
+            panelsGroup = new THREE.Group();
+            scene.add(panelsGroup);
+            
+            vorticesGroup = new THREE.Group();
+            scene.add(vorticesGroup);
+            
+            // Create axes
+            createAxes();
+            
+            // Resize handler
+            window.addEventListener('resize', onWindowResize);
+            
+            // Animation loop
+            animate();
+        }
+        
+        function createAxes() {
+            if (axesGroup) {
+                scene.remove(axesGroup);
+            }
+            
+            axesGroup = new THREE.Group();
+            
+            // X axis (red)
+            const xArrow = new THREE.ArrowHelper(
+                new THREE.Vector3(1, 0, 0),
+                new THREE.Vector3(0, 0, 0),
+                20,
+                0xff0000
+            );
+            axesGroup.add(xArrow);
+            
+            // Y axis (green)
+            const yArrow = new THREE.ArrowHelper(
+                new THREE.Vector3(0, 1, 0),
+                new THREE.Vector3(0, 0, 0),
+                20,
+                0x00ff00
+            );
+            axesGroup.add(yArrow);
+            
+            // Z axis (blue)
+            const zArrow = new THREE.ArrowHelper(
+                new THREE.Vector3(0, 0, 1),
+                new THREE.Vector3(0, 0, 0),
+                20,
+                0x0000ff
+            );
+            axesGroup.add(zArrow);
+            
+            scene.add(axesGroup);
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('three-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // Wireframe toggle
+        function toggleWireframe() {
+            const allObjects = [...wingGroup.children, ...panelsGroup.children];
+            
+            allObjects.forEach(obj => {
+                if (obj.material) {
+                    obj.material.wireframe = !obj.material.wireframe;
+                }
+            });
+        }
+        
+        // API Functions
+        async function fetchWingGeometry() {
+            console.log('[GUI] Fetching wing geometry...');
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            
+            try {
+                const response = await fetch('/api/visualization/wing');
+                console.log('[GUI] Wing geometry response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error('API returned ' + response.status);
+                }
+                
+                const data = await response.json();
+                console.log('[GUI] Wing geometry data:', data);
+                
+                renderWingGeometry(data);
+                console.log('[GUI] Wing geometry rendered');
+            } catch (error) {
+                console.error('[GUI] ERROR fetching wing geometry:', error);
+                alert('Error loading wing geometry: ' + error.message);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+        
+        function renderWingGeometry(data) {
+            // Clear previous geometry
+            while (wingGroup.children.length > 0) {
+                wingGroup.remove(wingGroup.children[0]);
+            }
+            while (panelsGroup.children.length > 0) {
+                panelsGroup.remove(panelsGroup.children[0]);
+            }
+            
+            // Render panels
+            if (data.panels) {
+                renderPanels(data.panels);
+            }
+            
+            // Render trailing edge
+            if (data.trailing_edge) {
+                renderTrailingEdge(data.trailing_edge);
+            }
+            
+            // Auto-adjust camera
+            fitCameraToObject(wingGroup);
+        }
+        
+        function renderPanels(panelsData) {
+            const vertices = panelsData.vertices;
+            const faces = panelsData.faces;
+            
+            // Create geometry
+            const geometry = new THREE.BufferGeometry();
+            
+            const positions = [];
+            for (const face of faces) {
+                for (const idx of face.vertex_indices) {
+                    positions.push(vertices[idx].x, vertices[idx].y, vertices[idx].z);
+                }
+            }
+            
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.computeVertexNormals();
+            
+            // Create material
+            const material = new THREE.MeshStandardMaterial({
+                color: 0x0d6efd,
+                side: THREE.DoubleSide,
+                roughness: 0.5,
+                metalness: 0.1
+            });
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            panelsGroup.add(mesh);
+            
+            return mesh;
+        }
+        
+        function renderTrailingEdge(trailingEdgeData) {
+            const vertices = trailingEdgeData.vertices;
+            
+            // Create line geometry
+            const points = vertices.map(v => new THREE.Vector3(v.x, v.y, v.z));
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            
+            const material = new THREE.LineBasicMaterial({
+                color: 0xff6b35,
+                linewidth: 2
+            });
+            
+            const line = new THREE.Line(geometry, material);
+            wingGroup.add(line);
+            
+            return line;
+        }
+        
+        function fitCameraToObject(group) {
+            const box = new THREE.Box3().setFromObject(group);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            
+            box.getSize(size);
+            box.getCenter(center);
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+            
+            cameraZ *= 1.5; // Add some padding
+            camera.position.set(center.x, center.y + cameraZ / 2, center.z + cameraZ);
+            camera.lookAt(center);
+            controls.update();
+        }
+        
+        // Load Case Functions
+        async function loadLoadCases() {
+            console.log('[GUI] loadLoadCases() STARTED');
+            try {
+                console.log('[GUI] Fetching /api/cases...');
+                const response = await fetch('/api/cases/');
+                console.log('[GUI] API response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error('API returned ' + response.status);
+                }
+                
+                const data = await response.json();
+                console.log('[GUI] Load cases data:', data);
+                
+                const select = document.getElementById('loadCaseSelect');
+                console.log('[GUI] Found select element:', select);
+                console.log('[GUI] Current innerHTML:', select.innerHTML);
+                select.innerHTML = '<option value="" disabled selected>-- Select or Create --</option>';
+                console.log('[GUI] After clearing, innerHTML:', select.innerHTML);
+                
+                if (!data.load_cases || !Array.isArray(data.load_cases)) {
+                    console.error('[GUI] load_cases is not an array:', data.load_cases);
+                    throw new Error('Invalid response format: load_cases not found');
+                }
+                
+                console.log('[GUI] Found', data.load_cases.length, 'load cases');
+                if (data.load_cases.length === 0) {
+                    console.warn('[GUI] No load cases returned from API');
+                }
+                data.load_cases.forEach(lc => {
+                    const option = document.createElement('option');
+                    option.value = lc.id;
+                    option.textContent = `${lc.name} (${lc.angle_of_attack}° AoA)`;
+                    select.appendChild(option);
+                    console.log('[GUI] Added option:', option.textContent, 'value:', option.value);
+                });
+                
+                console.log('[GUI] After adding, select has', select.children.length, 'options');
+                console.log('[GUI] Load cases loaded successfully');
+            } catch (error) {
+                console.error('[GUI] ERROR loading load cases:', error);
+                alert('Error loading load cases: ' + error.message);
+            }
+        }
+        
+        async function createLoadCase() {
+            const name = document.getElementById('caseName').value || 'New Load Case';
+            const aoa = parseFloat(document.getElementById('angleOfAttack').value);
+            const sideslip = parseFloat(document.getElementById('sideslipAngle').value);
+            const velocity = parseFloat(document.getElementById('velocityMagnitude').value);
+            
+            // Client-side validation
+            let validationErrors = [];
+            
+            // Validate name is not empty
+            if (!name.trim()) {
+                validationErrors.push('Name is required');
+            }
+            
+            // Validate angle ranges (-180 to 180)
+            if (isNaN(aoa) || aoa < -180 || aoa > 180) {
+                validationErrors.push('Angle of attack must be between -180 and 180 degrees');
+            }
+            
+            if (!isNaN(sideslip) && (sideslip < -180 || sideslip > 180)) {
+                validationErrors.push('Sideslip angle must be between -180 and 180 degrees');
+            }
+            
+            // Validate positive dimensions
+            const span = parseFloat(document.getElementById('wingSpan').value);
+            const rootChord = parseFloat(document.getElementById('rootChord').value);
+            const tipChord = parseFloat(document.getElementById('tipChord').value);
+            
+            if (!isNaN(span) && span <= 0) {
+                validationErrors.push('Span must be positive');
+            }
+            if (!isNaN(rootChord) && rootChord <= 0) {
+                validationErrors.push('Root chord must be positive');
+            }
+            if (!isNaN(tipChord) && tipChord <= 0) {
+                validationErrors.push('Tip chord must be positive');
+            }
+            
+            // Validate velocity is positive
+            if (isNaN(velocity) || velocity <= 0) {
+                validationErrors.push('Velocity must be positive');
+            }
+            
+            // Show validation errors and stop if any
+            if (validationErrors.length > 0) {
+                alert('Please fix the following errors:\\n\\n' + validationErrors.join('\\n'));
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/cases/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        angle_of_attack: aoa,
+                        sideslip_angle: sideslip,
+                        velocity_magnitude: velocity,
+                        span: span,
+                        root_chord: rootChord,
+                        tip_chord: tipChord
+                    })
+                });
+                
+                if (response.ok) {
+                    await loadLoadCases();
+                    alert('Load case created successfully!');
+                    document.getElementById('caseName').value = '';
+                } else {
+                    const errorData = await response.json();
+                    alert('Error: ' + (errorData.detail || 'Failed to create load case'));
+                }
+            } catch (error) {
+                console.error('Error creating load case:', error);
+                alert('Error creating load case');
+            }
+        }
+        
+        // Analysis Functions
+        async function runAnalysis() {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            
+            const select = document.getElementById('loadCaseSelect');
+            const caseId = select.value;
+            
+            if (!caseId) {
+                alert('Please select a load case first');
+                loading.style.display = 'none';
+                return;
+            }
+            
+            const solverConfig = document.getElementById('solverConfig').value;
+            
+            try {
+                const response = await fetch('/api/solvers/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        load_case_id: caseId,
+                        solver_config: { name: solverConfig }
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayAnalysisResults(data);
+                }
+            } catch (error) {
+                console.error('Error running analysis:', error);
+                alert('Error running analysis');
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+        
+        function displayAnalysisResults(data) {
+            if (data.success) {
+                document.getElementById('analysisResults').style.display = 'block';
+                document.getElementById('resultsCL').textContent = data.coefficients.cl.toFixed(3);
+                document.getElementById('resultsCD').textContent = data.coefficients.cd.toFixed(3);
+                document.getElementById('resultsCM').textContent = data.coefficients.cm.toFixed(3);
+                document.getElementById('resultsLift').textContent = data.forces.lift.toFixed(2);
+                document.getElementById('resultsDrag').textContent = data.forces.drag.toFixed(2);
+            }
+        }
+        
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[GUI] DOMContentLoaded fired');
+            
+            // Check if ES modules are loaded
+            console.log('[GUI] threeModulesLoaded flag:', window.threeModulesLoaded);
+            alert('[DEBUG] threeModulesLoaded = ' + window.threeModulesLoaded);
+            if (!window.threeModulesLoaded) {
+                console.warn('[GUI] ES modules not loaded yet, waiting...');
+                // Wait for modules to load
+                const checkModulesLoaded = setInterval(() => {
+                    console.log('[GUI] Checking threeModulesLoaded:', window.threeModulesLoaded);
+                    if (window.threeModulesLoaded) {
+                        clearInterval(checkModulesLoaded);
+                        runGUIInitialization();
+                    }
+                }, 100);
+                // Safety: give up after 5 seconds
+                setTimeout(() => {
+                    console.error('[GUI] Timeout waiting for ES modules! threeModulesLoaded is still:', window.threeModulesLoaded);
+                }, 5000);
+            } else {
+                runGUIInitialization();
+            }
+        });
+        
+        function runGUIInitialization() {
+            console.log('[GUI] Running GUI initialization...');
+            
+            // Initialize Three.js (wrap in try-catch to prevent cascading failures)
+            try {
+                console.log('[GUI] Initializing Three.js...');
+                initThree();
+                console.log('[GUI] Three.js initialized successfully');
+                
+                // Load wing geometry on startup
+                fetchWingGeometry().catch(err => console.error('[GUI] Error in fetchWingGeometry:', err));
+            } catch (error) {
+                console.error('[GUI] ERROR in initThree():', error);
+                alert('Three.js initialization failed: ' + error.message);
+            }
+            
+            // Load cases on startup
+            loadLoadCases();
+            
+            // Event bindings
+            document.getElementById('updateWingBtn').addEventListener('click', function() {
+                // Get wing geometry from form inputs
+                const wingSpan = parseFloat(document.getElementById('wingSpan').value) || 72;
+                const rootChord = parseFloat(document.getElementById('rootChord').value) || 12;
+                const tipChord = parseFloat(document.getElementById('tipChord').value) || 6;
+                const sweep = parseFloat(document.getElementById('sweepAngle').value) || 0;
+                const dihedral = parseFloat(document.getElementById('dihedralAngle').value) || 0;
+                const twist = parseFloat(document.getElementById('twistAngle').value) || 0;
+                
+                // Fetch wing geometry with custom parameters
+                const loading = document.getElementById('loading');
+                loading.style.display = 'block';
+                
+                fetch('/api/visualization/wing', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        span: wingSpan,
+                        root_chord: rootChord,
+                        tip_chord: tipChord,
+                        sweep: sweep,
+                        dihedral: dihedral,
+                        twist: twist
+                    })
+                })
+                .then(response => response.json())
+                .then(data => renderWingGeometry(data))
+                .catch(error => {
+                    console.error('Error fetching wing geometry:', error);
+                    alert('Error loading wing geometry');
+                })
+                .finally(() => {
+                    loading.style.display = 'none';
+                });
+            });
+            document.getElementById('createLoadCaseBtn').addEventListener('click', createLoadCase);
+            document.getElementById('analyzeBtn').addEventListener('click', runAnalysis);
+            document.getElementById('resetViewBtn').addEventListener('click', () => {
+                camera.position.set(50, 50, 100);
+                camera.lookAt(0, 0, 0);
+                controls.update();
+            });
+            document.getElementById('wireframeBtn').addEventListener('click', toggleWireframe);
+            document.getElementById('hideAxesBtn').addEventListener('click', () => {
+                if (axesGroup.visible) {
+                    axesGroup.visible = false;
+                } else {
+                    axesGroup.visible = true;
+                }
+            });
+            
+            // Health check link
+            document.getElementById('healthCheck').addEventListener('click', async (e) => {
+                e.preventDefault();
+                try {
+                    const response = await fetch('/api/health');
+                    const data = await response.json();
+                    alert(`Health Check: ${data.status} - ${data.service} v${data.version}`);
+                } catch (error) {
+                    alert('Health check failed: ' + error.message);
+                }
+            });
+            
+            console.log('[GUI] All event listeners attached');
+        });
+    </script>
+</body>
+</html>
